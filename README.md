@@ -10,6 +10,9 @@ leftover RB, WR, or TE.
 - `fantasy/contest.py` — positions, slots, and contest rules
 - `fantasy/models.py` — `Player`, `Slate` (the available pool), and
   `Lineup`, each validating itself
+- `fantasy/projections.py` — CSV loader for the player pool (name,
+  position, team, salary, projected points) and the slate builder;
+  bad rows are reported with their line number
 
 ## Tests
 
