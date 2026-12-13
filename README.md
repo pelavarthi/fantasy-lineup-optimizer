@@ -13,6 +13,10 @@ leftover RB, WR, or TE.
 - `fantasy/projections.py` — CSV loader for the player pool (name,
   position, team, salary, projected points) and the slate builder;
   bad rows are reported with their line number
+- `fantasy/optimizer.py` — branch-and-bound search for the
+  highest-projected lineup under the cap, with dominated players
+  pruned up front and a salary-priced upper bound cutting branches
+  that cannot beat the best lineup found
 
 ## Tests
 
