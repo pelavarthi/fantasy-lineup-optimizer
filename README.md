@@ -16,7 +16,12 @@ leftover RB, WR, or TE.
 - `fantasy/optimizer.py` — branch-and-bound search for the
   highest-projected lineup under the cap, with dominated players
   pruned up front and a salary-priced upper bound cutting branches
-  that cannot beat the best lineup found
+  that cannot beat the best lineup found; also enforces locked and
+  banned players, a salary floor, a per-team cap, an overlap limit
+  against earlier lineups, and a FLEX restricted to one position
+- `fantasy/lineups.py` — builds many diverse lineups instead of one:
+  each new lineup is the best one that shares at most a set number
+  of players with every lineup already built
 
 ## Tests
 

@@ -1,6 +1,7 @@
 """Fantasy lineup optimizer."""
 
 from .contest import CLASSIC, FLEX_POSITIONS, Contest, Position, Slot
+from .lineups import LineupConstraints, build_lineups, shared_players
 from .models import Lineup, Player, Slate
 from .optimizer import (
     NoFeasibleLineup,
@@ -21,6 +22,7 @@ __all__ = [
     "FLEX_POSITIONS",
     "Contest",
     "Lineup",
+    "LineupConstraints",
     "NoFeasibleLineup",
     "OptimizationResult",
     "Player",
@@ -29,9 +31,11 @@ __all__ = [
     "Slate",
     "Slot",
     "best_lineup",
+    "build_lineups",
     "build_slate",
     "load_players_csv",
     "load_slate_csv",
     "optimize_lineup",
     "parse_players_csv",
+    "shared_players",
 ]
