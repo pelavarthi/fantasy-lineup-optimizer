@@ -4,8 +4,10 @@ Projection sources all end up as the same five columns -- name, position,
 team, salary, projected points -- so the optimizer never cares where the
 numbers came from. Real exports are messy, so the loader accepts the common
 header spellings, salaries like "$7,000", and extra columns it ignores.
-Every bad row is reported with its line number instead of failing later
-inside the optimizer.
+Projected ownership is an optional sixth column ("25%", "25", and "0.25"
+all mean a quarter of the field); without it ownership stays 0. Every bad
+row is reported with its line number instead of failing later inside the
+optimizer.
 """
 
 import csv
@@ -35,6 +37,12 @@ _HEADER_ALIASES = {
     "proj_points": "projected_points",
     "proj points": "projected_points",
     "points": "projected_points",
+    "ownership": "projected_ownership",
+    "projected ownership": "projected_ownership",
+    "proj ownership": "projected_ownership",
+    "proj_ownership": "projected_ownership",
+    "own%": "projected_ownership",
+    "ownership %": "projected_ownership",
 }
 
 _REQUIRED = ("name", "position", "team", "salary", "projected_points")
@@ -93,7 +101,7 @@ def _map_headers(fieldnames):
     for header in fieldnames:
         field = _HEADER_ALIASES.get((header or "").strip().lower())
         if field is None:
-            continue  # extra columns (opponent, ownership, ...) are fine
+            continue  # extra columns (opponent, game time, ...) are fine
         if field in fields:
             raise ProjectionError(f"duplicate column for {field}: {header!r}")
         fields[field] = header
@@ -118,6 +126,9 @@ def _parse_row(row, fields, line):
             team=values["team"],
             salary=_parse_salary(values["salary"], line),
             projected_points=_parse_points(values["projected_points"], line),
+            projected_ownership=_parse_ownership(
+                values.get("projected_ownership", ""), line
+            ),
         )
     except ProjectionError:
         raise
@@ -158,3 +169,26 @@ def _parse_points(value, line):
         raise ProjectionError(
             f"line {line}: bad projected points {value!r}"
         ) from None
+
+
+def _parse_ownership(value, line):
+    # Exports spell ownership three ways: "25%", "25", and "0.25".
+    # A bare number above 1 can only be a percent, so all three land
+    # on the same fraction. A blank cell means no estimate, not 0%
+    # of the field being certain -- either way the player is unowned
+    # as far as the optimizer can tell, so it reads as 0.
+    cleaned = value.strip()
+    if not cleaned:
+        return 0.0
+    percent = cleaned.endswith("%")
+    if percent:
+        cleaned = cleaned[:-1].strip()
+    try:
+        ownership = float(cleaned)
+    except ValueError:
+        raise ProjectionError(
+            f"line {line}: bad projected ownership {value!r}"
+        ) from None
+    if percent or ownership > 1:
+        ownership /= 100
+    return ownership

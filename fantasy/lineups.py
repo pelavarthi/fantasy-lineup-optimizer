@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from .contest import FLEX_POSITIONS, Position
 from .optimizer import NoFeasibleLineup, optimize_lineup
+from .ownership import capped_players, max_appearances
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,11 @@ class LineupConstraints:
     in none. ``min_salary`` is a salary floor: spend at least this
     much of the cap instead of leaving money unused. ``max_per_team``
     limits stacking one team's players. ``flex_position`` forces the
-    FLEX slot to a single position (RB, WR, or TE).
+    FLEX slot to a single position (RB, WR, or TE). ``max_exposure``
+    caps the share of the finished set any one player may appear in
+    (0.3 of 10 lineups is 3 appearances), and ``exposure_caps``
+    overrides that share player by player -- a star you trust can
+    run hotter than the rest of the pool.
     """
 
     max_overlap: int = 6
@@ -39,6 +44,8 @@ class LineupConstraints:
     min_salary: int = 0
     max_per_team: object = None
     flex_position: object = None
+    max_exposure: object = None
+    exposure_caps: object = None
 
     def __post_init__(self):
         object.__setattr__(self, "locked", _names(self.locked, "locked"))
@@ -57,6 +64,23 @@ class LineupConstraints:
             if position not in FLEX_POSITIONS:
                 raise ValueError("FLEX can only be an RB, WR, or TE")
             object.__setattr__(self, "flex_position", position)
+        if self.max_exposure is not None:
+            # Reuse the cap check: a bad share fails here, not midway
+            # through building the set.
+            max_appearances(self.max_exposure, 1)
+        caps = {}
+        for name, cap in (self.exposure_caps or {}).items():
+            name = str(name).strip()
+            if not name:
+                raise ValueError("exposure cap names must not be empty")
+            max_appearances(cap, 1)
+            caps[name] = float(cap)
+        # Stored as sorted pairs so the frozen dataclass stays hashable.
+        object.__setattr__(self, "exposure_caps", tuple(sorted(caps.items())))
+
+    def cap_for(self, name):
+        """The exposure share allowed for one player, or None."""
+        return dict(self.exposure_caps).get(name, self.max_exposure)
 
 
 def _names(values, label):
@@ -95,6 +119,13 @@ def build_lineups(slate, count, constraints=None, score=None):
             "locked players appear in every lineup, so max_overlap "
             "must be at least the number of locked players"
         )
+    for name in rules.locked:
+        cap = rules.cap_for(name)
+        if cap is not None and max_appearances(cap, count) < count:
+            raise ValueError(
+                f"{name} is locked into every lineup, so his exposure "
+                f"cap must allow all {count} of them"
+            )
 
     slot_positions = None
     if rules.flex_position is not None:
@@ -103,11 +134,18 @@ def build_lineups(slate, count, constraints=None, score=None):
     lineups = []
     for number in range(1, count + 1):
         previous = [{p.name for p in lineup.players} for lineup in lineups]
+        # A player who has hit his exposure cap sits out the rest of
+        # the set, exactly as if he had been banned for those lineups.
+        spent = capped_players(
+            lineups, count,
+            max_exposure=rules.max_exposure,
+            exposure_caps=dict(rules.exposure_caps),
+        )
         try:
             result = optimize_lineup(
                 slate,
                 score=score,
-                banned=rules.banned,
+                banned=rules.banned | spent,
                 locked=rules.locked,
                 min_salary=rules.min_salary,
                 max_per_team=rules.max_per_team,

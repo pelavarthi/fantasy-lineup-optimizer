@@ -13,6 +13,9 @@ class Player:
     team: str
     salary: int
     projected_points: float
+    # Share of the field expected to roster him, 0 to 1. Optional:
+    # sources without ownership leave it at 0 and nothing changes.
+    projected_ownership: float = 0.0
 
     def __post_init__(self):
         name = self.name.strip() if isinstance(self.name, str) else ""
@@ -28,10 +31,16 @@ class Player:
         points = float(self.projected_points)
         if not math.isfinite(points) or points < 0:
             raise ValueError(f"{name}: projected points must be finite and >= 0")
+        if isinstance(self.projected_ownership, bool):
+            raise ValueError(f"{name}: projected ownership must be 0 to 1")
+        ownership = float(self.projected_ownership)
+        if not math.isfinite(ownership) or not 0 <= ownership <= 1:
+            raise ValueError(f"{name}: projected ownership must be 0 to 1")
         object.__setattr__(self, "name", name)
         object.__setattr__(self, "team", team)
         object.__setattr__(self, "position", Position.parse(self.position))
         object.__setattr__(self, "projected_points", points)
+        object.__setattr__(self, "projected_ownership", ownership)
 
     @property
     def value(self):

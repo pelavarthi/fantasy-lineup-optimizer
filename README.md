@@ -21,7 +21,12 @@ leftover RB, WR, or TE.
   against earlier lineups, and a FLEX restricted to one position
 - `fantasy/lineups.py` — builds many diverse lineups instead of one:
   each new lineup is the best one that shares at most a set number
-  of players with every lineup already built
+  of players with every lineup already built, and no player appears
+  in more than his exposure cap share of the set
+- `fantasy/ownership.py` — projected ownership (an optional CSV
+  column) turned into a contrarian score that discounts popular
+  players, plus total/average lineup ownership and an exposure
+  report across a set of lineups
 
 ## Tests
 
