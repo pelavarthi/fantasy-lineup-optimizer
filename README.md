@@ -27,6 +27,19 @@ leftover RB, WR, or TE.
   column) turned into a contrarian score that discounts popular
   players, plus total/average lineup ownership and an exposure
   report across a set of lineups
+- `fantasy/evaluation.py` — backtests against past slates (the same
+  CSV plus an `actual_points` column): projection error (MAE, RMSE,
+  bias, correlation) and lineup quality as regret and capture rate
+  against the hindsight lineup
+- `fantasy/cli.py` — command line over the library
+
+## Usage
+
+```sh
+python -m fantasy optimize players.csv --lineups 10
+python -m fantasy optimize players.csv --ownership-weight 0.5 --lock "Some Qb"
+python -m fantasy backtest week1.csv week2.csv --lineups 10
+```
 
 ## Tests
 
